@@ -1,0 +1,63 @@
+# models/baselines.py
+import numpy as np
+import sys
+import os
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import config
+
+class SimpleCumulativeAggregator:
+    """
+    Baseline 1: 단순 누적 앙상블 (Simple Cumulative)
+    과거부터 맞춘 횟수를 단순히 누적하여 가중치로 사용하는 고전적인 방식입니다.
+    과거의 영광(고착화)에 갇혀 새로운 변화를 수용하지 못하는 치명적 단점이 있습니다.
+    """
+    def __init__(self):
+        # 0으로 나누는 것을 방지하기 위해 1.0의 기본 점수로 시작
+        self.scores = np.ones(config.NUM_AGENTS)
+        self.weights = self.scores / np.sum(self.scores)
+
+    def update_weights(self, predictions, true_label):
+        for i in range(config.NUM_AGENTS):
+            if predictions[i] == true_label:
+                self.scores[i] += 1.0  # 맞추면 단순히 1점 추가
+        
+        # 총합으로 나누어 가중치 산출 (총합이 1이 되도록 정규화)
+        self.weights = self.scores / np.sum(self.scores)
+        
+        # 인터페이스 통일성을 위해 더미 alpha와 entropy 반환
+        return self.weights, 0.0, 0.0
+
+
+class FixedLRAggregator:
+    """
+    Baseline 2: 고정 학습률 기반 소프트맥스 (Fixed LR Softmax)
+    DELTA와 유사하게 잠재력(V)과 Softmax를 쓰지만, 엔트로피 기반의 S자 가속 없이
+    고정된 학습률(alpha)만 사용하는 딥러닝의 일반적인 방식입니다.
+    - 낮은 학습률: 전환이 너무 느림 (Agility 부족)
+    - 높은 학습률: 평상시에 너무 요동침 (Stability 부족)
+    """
+    def __init__(self, alpha):
+        self.potentials = np.full(config.NUM_AGENTS, config.INITIAL_POTENTIAL)
+        self.weights = self._softmax(self.potentials)
+        self.alpha = alpha  # 고정된 학습률 (예: 0.01 또는 0.5)
+
+    def _softmax(self, x):
+        """Fixed-Share(세금) 없이 순수한 Softmax만 적용하여 독점이 발생하게 둠"""
+        e_x = np.exp(x - np.max(x))
+        return e_x / e_x.sum()
+
+    def update_weights(self, predictions, true_label):
+        for i in range(config.NUM_AGENTS):
+            pred = predictions[i]
+            reward = 1.0 if pred == true_label else -1.0
+            
+            # 고정된 가속도(alpha)로 점수 누적
+            self.potentials[i] += self.alpha * reward
+            
+        # DELTA와 동일하게 무한 누적 방지용 클리핑 적용 (공정한 비교를 위함)
+        self.potentials = np.clip(self.potentials, -15.0, 15.0)
+        
+        self.weights = self._softmax(self.potentials)
+        
+        return self.weights, self.alpha, 0.0

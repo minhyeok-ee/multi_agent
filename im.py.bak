@@ -1,0 +1,40 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# 하이퍼파라미터 설정 (논문 스펙과 동기화)
+H_th = 0.45
+k = 30.0
+alpha_base = 0.01
+alpha_max = 0.50
+
+# X축 (Entropy) 데이터 생성
+H_norm = np.linspace(0, 1, 500)
+
+# 로지스틱 S-곡선 수식 적용
+alpha = alpha_base + (alpha_max - alpha_base) / (1 + np.exp(-k * (H_norm - H_th)))
+
+# 그래프 그리기 세팅 (IEEE 저널 스타일)
+plt.figure(figsize=(6, 4))
+plt.plot(H_norm, alpha, 'r-', linewidth=2.5, label=r'$\alpha(t)$ Modulated Curve')
+plt.axvline(x=H_th, color='k', linestyle='--', linewidth=1.2)
+
+# 영역 음영 처리 (Shading)
+plt.fill_between(H_norm, alpha, where=(H_norm < H_th), color='green', alpha=0.1)
+plt.fill_between(H_norm, alpha, where=(H_norm >= H_th), color='red', alpha=0.1)
+
+# 텍스트 라벨링
+plt.text(0.15, 0.25, 'Quiescent Regime\n(Stable & Calm)', color='green', fontsize=10, ha='center')
+plt.text(0.75, 0.25, 'Active Regime\n(Exponential Burst)', color='red', fontsize=10, ha='center')
+plt.text(H_th + 0.02, 0.45, r'$H_{th} = 0.45$', color='k', fontsize=10)
+
+# 축 설정
+plt.xlabel(r'Normalized Structural Entropy $H_{norm}(t)$', fontsize=11)
+plt.ylabel(r'Dynamic Learning Rate $\alpha(t)$', fontsize=11)
+plt.xlim(0, 1)
+plt.ylim(0, 0.55)
+plt.grid(axis='both', linestyle=':', alpha=0.6)
+
+# 깔끔하게 플롯 후 PDF 저장 (벡터 파일이라 확대해도 안 깨짐)
+plt.tight_layout()
+plt.savefig('theoretical_scurve.pdf', dpi=300)
+plt.show()

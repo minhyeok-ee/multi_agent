@@ -1,0 +1,16 @@
+# config.py
+
+# --- 에이전트 설정 ---
+NUM_AGENTS = 4
+INITIAL_POTENTIAL = 0.0  # 초기 잠재력(V). Softmax를 통과하면 모두 0.25의 가중치를 가짐
+
+# --- 🌟 로지스틱 S-곡선 (동적 제어) 파라미터 ---
+# 논문의 핵심 수식에 들어갈 변수들입니다.
+S_CURVE_STEEPNESS = 30.0  # 기울기(α): 클수록 엔트로피 변화에 시스템이 훨씬 급격하게 반응함
+ENTROPY_THRESHOLD = 0.45  # 임계점: 정규화된 엔트로피가 이 값을 넘어서면 S자 가속이 시작됨
+
+BASE_LEARNING_RATE = 0.01 # 평상시(고착 상태)의 아주 작은 가중치 업데이트 보폭
+MAX_LEARNING_RATE = 1.5   # 위기 상황(제로데이 공격 등) 시 허용되는 최대 업데이트 보폭
+# --- 시뮬레이션 환경 설정 ---
+TOTAL_STEPS = 1000        # 총 시뮬레이션 진행 횟수
+NUM_SIMULATIONS = 30

@@ -1,0 +1,36 @@
+# environment/scenario_gen.py
+import numpy as np
+
+class PhishingScenario:
+    def __init__(self, total_steps):
+        self.total_steps = total_steps
+        self.current_step = 0
+
+    def get_next_step_data(self):
+        """
+        매 스텝마다 실제 정답과 4개 에이전트의 타겟 정확도를 반환합니다.
+        반환값: (true_label, [title_acc, url_acc, attach_acc, body_acc])
+        """
+        # 이 시뮬레이션에서는 메일의 50%가 피싱(1), 50%가 정상(0)이라고 가정
+        true_label = np.random.choice([0, 1])
+        
+        # --- 논문의 핵심 실험 시나리오 설계 ---
+        
+        if self.current_step < self.total_steps // 2:
+            # [Phase 1] 평화/고착 상태 (Stationary Environment)
+            # Title 모델이 압도적으로 우수하여 가중치 독점(Trust Collapse)을 유발함
+            title_acc  = 0.95
+            url_acc    = 0.60
+            attach_acc = 0.55
+            body_acc   = 0.65
+        else:
+            # [Phase 2] 제로데이 기만 공격 (Non-stationary / Concept Drift)
+            # 공격자가 Title 모델을 완벽히 속이는 기법을 사용함 (정확도 폭락)
+            # 대신 숨겨진 악성 URL을 URL 모델이 정확히 잡아내기 시작함
+            title_acc  = 0.10  # 속임수에 당함
+            url_acc    = 0.90  # 영웅 등장 (새로운 정답자)
+            attach_acc = 0.55
+            body_acc   = 0.40  # 약간의 혼란
+
+        self.current_step += 1
+        return true_label, [title_acc, url_acc, attach_acc, body_acc]
